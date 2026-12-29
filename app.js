@@ -33,7 +33,6 @@ const scenarios = {
  allergy:{title:"34-year-old after an insect sting",text:"A patient has widespread hives, lip swelling, nausea and difficulty breathing after an insect sting.",guide:["Recognize a potentially life-threatening allergic reaction with multiple systems involved.","Assess airway, breathing, circulation, mental status and vital signs.","Follow the Allergic Reaction/Anaphylaxis protocol; use epinephrine only as authorized and trained.","Prepare for deterioration, request ALS/appropriate resources and transport promptly.","Reassess continuously and monitor after apparent improvement per protocol."]}
 };
 let activeFilter="all", activeCard=0, activeCounty="Regional";
-
 const countySelect=document.createElement("select");
 countySelect.id="countySelect";
 countySelect.className="search";
