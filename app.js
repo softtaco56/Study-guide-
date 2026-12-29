@@ -156,53 +156,100 @@ const protocols = [
 
 const medications = [
   {
-    name: "Albuterol",
-    purpose: "Bronchodilator",
-    category: "Respiratory",
-    description: "Used in authorized protocols to help relieve bronchospasm.",
-    study: "Review indications, administration, contraindications and reassessment."
-  },
-  {
-    name: "Epinephrine",
-    purpose: "Anaphylaxis treatment",
-    category: "Allergy",
-    description: "Medication used in treatment of severe allergic reactions.",
-    study: "Know the authorized formulation, route, indications and protocol."
-  },
-  {
     name: "Aspirin",
-    purpose: "Antiplatelet",
+    purpose: "Suspected acute coronary syndrome",
     category: "Cardiac",
-    description: "May be used in suspected acute coronary syndrome.",
-    study: "Review protocol indications, allergies and contraindications."
+    description: "Antiplatelet medication used for suspected myocardial infarction.",
+    study: "Adult protocol reference: 324 mg PO (four 81 mg chewable tablets).",
+    route: "Oral (PO)",
+    dose: "Adult: 324 mg",
+    scope: "EMT",
+    pages: "32, 170",
+    cautions: "Check allergy and hypersensitivity history. Follow the complete chest pain protocol."
   },
   {
-    name: "Nitroglycerin",
-    purpose: "Chest pain",
-    category: "Cardiac",
-    description: "Medication used in certain cardiac conditions.",
-    study: "Review blood pressure requirements and all contraindications."
+    name: "Albuterol",
+    purpose: "Bronchospasm",
+    category: "Respiratory",
+    description: "Bronchodilator that relaxes airway smooth muscle.",
+    study: "Adult reactive airway reference: 2.5 mg by SVN.",
+    route: "Nebulized (SVN); authorized MDI use",
+    dose: "Adult SVN: 2.5 mg",
+    scope: "EMT",
+    pages: "35, 171",
+    cautions: "Monitor heart rate, breathing, and response. Follow agency authorization."
   },
   {
-    name: "Glucose",
+    name: "Ipratropium",
+    purpose: "Reactive airway disease",
+    category: "Respiratory",
+    description: "Anticholinergic bronchodilator used with respiratory treatment.",
+    study: "Adult reactive airway reference: 0.5 mg by SVN.",
+    route: "Nebulized (SVN)",
+    dose: "Adult SVN: 0.5 mg",
+    scope: "EMT protocol authorization",
+    pages: "35, 190",
+    cautions: "Use only when authorized by the applicable protocol and agency."
+  },
+  {
+    name: "Epinephrine IM",
+    purpose: "Anaphylaxis",
+    category: "Allergy",
+    description: "Medication used for severe allergic reactions.",
+    study: "Adult reference: 0.1–0.3 mg of 1:1,000 IM; repeat interval and limits are protocol-specific.",
+    route: "Intramuscular (IM)",
+    dose: "Adult reference: 0.1–0.3 mg",
+    scope: "EMT; drawing up requires additional authorization/training",
+    pages: "38, 183",
+    cautions: "Verify approved device, concentration, dose, and authorization. Never improvise concentration."
+  },
+  {
+    name: "Oral Glucose",
     purpose: "Hypoglycemia",
     category: "Medical",
-    description: "Used when indicated for low blood glucose.",
-    study: "Assess glucose and ability to safely take oral glucose."
+    description: "Rapid oral carbohydrate for a patient with low blood glucose.",
+    study: "One tube PO between cheek and gum.",
+    route: "Oral (PO)",
+    dose: "One tube",
+    scope: "EMT",
+    pages: "39, 187",
+    cautions: "Only if conscious and able to swallow. Do not give to an unconscious patient or one unable to swallow."
   },
   {
     name: "Naloxone",
-    purpose: "Opioid overdose",
+    purpose: "Opioid-related respiratory depression",
     category: "Medical",
-    description: "Used to reverse opioid-related respiratory depression.",
-    study: "Airway and ventilation remain priorities. Monitor for recurrence."
+    description: "Reverses opioid effects that cause respiratory depression.",
+    study: "Follow the overdose algorithm and product-specific instructions.",
+    route: "Intranasal (IN) or intramuscular (IM), as authorized",
+    dose: "Use the applicable protocol and approved product instructions",
+    scope: "EMT",
+    pages: "42, 200",
+    cautions: "Airway management and ventilation remain priorities. Monitor for recurrent respiratory depression."
+  },
+  {
+    name: "Nitroglycerin",
+    purpose: "Chest pain / cardiac conditions",
+    category: "Cardiac",
+    description: "Vasodilator. EMT scope permits assistance with the patient's prescribed medication under protocol.",
+    study: "Follow patient prescription, chest pain protocol, and agency policy.",
+    route: "Sublingual (SL), as authorized",
+    dose: "Verify the applicable protocol and patient prescription",
+    scope: "EMT assistance under protocol",
+    pages: "32, 36, 201",
+    cautions: "Check blood pressure and contraindications. Do not independently prescribe or administer outside authorization."
   },
   {
     name: "Oxygen",
     purpose: "Oxygenation support",
     category: "Respiratory",
-    description: "Supplemental oxygen when clinically indicated.",
-    study: "Select appropriate delivery and reassess the patient's response."
+    description: "Supplemental oxygen used when clinically indicated.",
+    study: "Know delivery devices, oxygenation assessment, and reassessment.",
+    route: "Nasal cannula, non-rebreather, or other authorized device",
+    dose: "Titrate according to the applicable protocol",
+    scope: "EMT",
+    pages: "19, 205",
+    cautions: "Reassess respiratory status and oxygen saturation. Follow the complete protocol."
   }
 ];
 
