@@ -32,14 +32,34 @@ const scenarios = {
  acs:{title:"61-year-old with chest pressure",text:"A patient reports new central chest pressure with nausea and sweating. They are alert and anxious. You have not yet obtained vital signs.",guide:["Scene safety and primary assessment; identify immediate life threats.","OPQRST/SAMPLE, relevant cardiac history and risk factors.","Obtain vital signs and ECG/12-lead within scope; report findings as authorized.","Follow Chest Pain/ACS protocol; aspirin and nitroglycerin have eligibility and contraindication checks.","Reassess, consider STEMI destination policy and provide a clear handoff."]},
  allergy:{title:"34-year-old after an insect sting",text:"A patient has widespread hives, lip swelling, nausea and difficulty breathing after an insect sting.",guide:["Recognize a potentially life-threatening allergic reaction with multiple systems involved.","Assess airway, breathing, circulation, mental status and vital signs.","Follow the Allergic Reaction/Anaphylaxis protocol; use epinephrine only as authorized and trained.","Prepare for deterioration, request ALS/appropriate resources and transport promptly.","Reassess continuously and monitor after apparent improvement per protocol."]}
 };
-let activeFilter="all", activeCard=0;
+let activeFilter="all", activeCard=0, activeCounty="Regional";
+
+const countySelect=document.createElement("select");
+countySelect.id="countySelect";
+countySelect.className="search";
+countySelect.innerHTML=`
+<option value="Regional">Regional Protocols</option>
+<option value="Kitsap">Kitsap County</option>
+<option value="Mason">Mason County</option>
+`;
+const protocolSearch=$("#protocolSearch");
+protocolSearch.parentNode.insertBefore(countySelect,protocolSearch);
+
+countySelect.addEventListener("change",()=>{
+ activeCounty=countySelect.value;
+ renderProtocols();
+});
 const $=s=>document.querySelector(s);
 function go(page){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===page));document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.page===page));window.scrollTo({top:0,behavior:"smooth"});}
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
 function renderProtocols(){
  const q=$("#protocolSearch").value.toLowerCase(); const list=$("#protocolList"); list.innerHTML="";
- protocols.filter(p=>(activeFilter==="all"||p.category===activeFilter)&&(`${p.name} ${p.summary} ${p.category}`).toLowerCase().includes(q)).forEach(p=>{
+ protocols.filter(p=>
+ (activeFilter==="all"||p.category===activeFilter)&&
+ ((p.scope||"Regional")==="Regional"|| (p.scope||"Regional")===activeCounty)&&
+ (`${p.name} ${p.summary} ${p.category}`).toLowerCase().includes(q)
+).forEach(p=>{
   const b=document.createElement("button");b.className="list-card";b.innerHTML=`<span class="tag">P. ${p.page}</span><b>${p.name}</b><small>${p.category} • ${p.summary}</small>`;b.addEventListener("click",()=>showProtocol(p));list.appendChild(b);
  });
 }
