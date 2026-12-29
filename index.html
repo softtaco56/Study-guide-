@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101d31">
+  <meta name="description" content="Kitsap–Mason EMS protocol study companion">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <title>Kitsap–Mason EMS</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brandmark" aria-hidden="true">KM</div>
+      <div><strong>KITSAP–MASON EMS</strong><small>2026 protocol study companion</small></div>
+    </div>
+    <span class="offline" id="connectionState">ONLINE</span>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow">FIELD STUDY • EMT EDUCATION</p>
+      <h1>Train with purpose.<br><span>Serve with confidence.</span></h1>
+      <p>Regional protocol study tools for Kitsap and Mason County EMS learners.</p>
+      <div class="notice"><strong>Study use only.</strong> Follow current approved protocols, agency policy, credentialing and medical direction in patient care.</div>
+    </section>
+
+    <nav class="tabs" aria-label="Main navigation">
+      <button class="tab active" data-page="home">Home</button>
+      <button class="tab" data-page="protocols">Protocols</button>
+      <button class="tab" data-page="medmap">MedMap</button>
+      <button class="tab" data-page="flashcards">Flashcards</button>
+      <button class="tab" data-page="scenarios">Scenarios</button>
+    </nav>
+
+    <section class="page active" id="home">
+      <h2>Study dashboard</h2>
+      <div class="grid">
+        <button class="tile" data-go="protocols"><span class="tileicon">📘</span><b>Protocol Library</b><small>Find study topics and source pages</small></button>
+        <button class="tile" data-go="medmap"><span class="tileicon">💊</span><b>MedMap</b><small>Medication learning cards</small></button>
+        <button class="tile" data-go="flashcards"><span class="tileicon">🧠</span><b>Flashcards</b><small>Practice recall</small></button>
+        <button class="tile" data-go="scenarios"><span class="tileicon">🚑</span><b>Scenario Trainer</b><small>Talk through patient care</small></button>
+      </div>
+      <h3>Build status</h3>
+      <ul class="status-list">
+        <li><span class="dot green"></span> Installable app foundation</li>
+        <li><span class="dot green"></span> Offline app shell</li>
+        <li><span class="dot amber"></span> Protocol content verification in progress</li>
+        <li><span class="dot amber"></span> Public release preparation</li>
+      </ul>
+    </section>
+
+    <section class="page" id="protocols">
+      <div class="section-head"><div><p class="eyebrow">REFERENCE LIBRARY</p><h2>Protocol Explorer</h2></div></div>
+      <input id="protocolSearch" class="search" type="search" placeholder="Search protocols or keywords…" aria-label="Search protocols">
+      <div class="chips" id="protocolFilters">
+        <button class="chip selected" data-filter="all">All</button>
+        <button class="chip" data-filter="Universal">Universal</button>
+        <button class="chip" data-filter="Cardiac">Cardiac</button>
+        <button class="chip" data-filter="Respiratory">Respiratory</button>
+        <button class="chip" data-filter="Medical">Medical</button>
+      </div>
+      <div id="protocolList" class="stack"></div>
+      <div id="protocolDetail" class="detail hidden"></div>
+      <p class="muted small">Page numbers refer to the supplied 2026 Northwest Region EMS &amp; Trauma Care Council protocol PDF. Always check the complete current document.</p>
+    </section>
+
+    <section class="page" id="medmap">
+      <p class="eyebrow">MEDICATION STUDY</p><h2>MedMap</h2>
+      <p class="muted">Learning summaries only. Verify the full medication page, exact indications, dose, route, contraindications and your authorized provider level before use.</p>
+      <input id="medSearch" class="search" type="search" placeholder="Search medication…" aria-label="Search medication">
+      <div id="medList" class="stack"></div>
+      <div id="medDetail" class="detail hidden"></div>
+    </section>
+
+    <section class="page" id="flashcards">
+      <p class="eyebrow">ACTIVE RECALL</p><h2>Flashcards</h2>
+      <div class="flashcard" id="flashcard">
+        <span class="eyebrow" id="cardCounter">CARD 1</span>
+        <div id="cardQuestion" class="card-question"></div>
+        <div id="cardAnswer" class="card-answer hidden"></div>
+        <button class="primary full" id="flipCard">Reveal answer</button>
+      </div>
+      <div class="button-row"><button class="secondary" id="prevCard">Previous</button><button class="primary" id="nextCard">Next card</button></div>
+    </section>
+
+    <section class="page" id="scenarios">
+      <p class="eyebrow">PRACTICAL REVIEW</p><h2>Scenario Trainer</h2>
+      <label class="field-label" for="scenarioSelect">Choose a practice call</label>
+      <select id="scenarioSelect" class="search">
+        <option value="resp">Respiratory distress</option>
+        <option value="acs">Chest discomfort / possible ACS</option>
+        <option value="allergy">Possible anaphylaxis</option>
+      </select>
+      <div class="scenario-box">
+        <span class="eyebrow">DISPATCH &amp; PATIENT PRESENTATION</span>
+        <h3 id="scenarioTitle"></h3>
+        <p id="scenarioText"></p>
+      </div>
+      <label class="field-label" for="scenarioAnswer">Talk through your assessment and plan</label>
+      <textarea id="scenarioAnswer" class="search answer-box" rows="6" placeholder="Scene safety, primary assessment, life threats, vitals, treatment within scope, reassessment, transport…"></textarea>
+      <button class="primary full" id="showScenarioGuide">Show study checklist</button>
+      <div id="scenarioGuide" class="detail hidden"></div>
+    </section>
+  </main>
+
+  <footer><strong>Kitsap–Mason EMS</strong><span>Independent educational project • Not an EMS authority</span><span id="version">Version 0.1.0</span></footer>
+  <script src="app.js"></script>
+</body>
+</html>
