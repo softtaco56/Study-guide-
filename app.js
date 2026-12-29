@@ -2,20 +2,376 @@
 
 /* =========================================================
    KITSAP–MASON EMS
-   Study application — not for patient care.
+   Educational study companion
    ========================================================= */
 
-const $ = (selector) => document.querySelector(selector);
+const STORAGE_KEY = "km-ems-progress-v2";
 
-let activeFilter = "all";
-let activeCounty = "Regional";
-let activeCard = 0;
-let currentScenario = "resp";
-let cardFlipped = false;
+const protocols = [
+  {
+    name: "Universal Patient Care",
+    category: "Universal",
+    page: "19",
+    summary: "Initial assessment, vital signs, patient monitoring and general care.",
+    points: [
+      "Assess scene safety and use appropriate PPE.",
+      "Identify and manage immediate life threats.",
+      "Perform a primary and secondary assessment.",
+      "Obtain and reassess vital signs.",
+      "Consider glucose and other indicated assessments.",
+      "Document findings, treatments and patient response."
+    ]
+  },
+  {
+    name: "Code Sepsis",
+    category: "Medical",
+    page: "22",
+    summary: "Recognition and assessment of possible sepsis.",
+    points: [
+      "Look for possible infection and signs of deterioration.",
+      "Assess mental status and vital signs.",
+      "Recognize possible poor perfusion.",
+      "Follow the complete regional protocol.",
+      "Communicate concerns during transport and handoff."
+    ]
+  },
+  {
+    name: "Bradycardia",
+    category: "Cardiac",
+    page: "28",
+    summary: "Assessment of a patient with a slow heart rate.",
+    points: [
+      "Assess airway, breathing and circulation.",
+      "Determine whether the patient is symptomatic.",
+      "Assess perfusion and mental status.",
+      "Monitor vital signs and ECG when indicated.",
+      "Follow provider-level authorization and protocol."
+    ]
+  },
+  {
+    name: "Chest Pain / ACS",
+    category: "Cardiac",
+    page: "32",
+    summary: "Assessment of possible acute coronary syndrome.",
+    points: [
+      "Assess for life threats and cardiac symptoms.",
+      "Obtain OPQRST and SAMPLE history.",
+      "Obtain and trend vital signs.",
+      "Consider ECG according to available equipment and scope.",
+      "Follow the complete chest pain protocol."
+    ]
+  },
+  {
+    name: "Adult Airway",
+    category: "Respiratory",
+    page: "33",
+    summary: "Airway assessment and management.",
+    points: [
+      "Assess airway patency.",
+      "Recognize inadequate breathing.",
+      "Position and manage the airway as indicated.",
+      "Use authorized airway equipment and techniques.",
+      "Reassess ventilation and oxygenation."
+    ]
+  },
+  {
+    name: "Respiratory Distress",
+    category: "Respiratory",
+    page: "Check PDF",
+    summary: "Assessment of breathing difficulty.",
+    points: [
+      "Assess respiratory effort and rate.",
+      "Evaluate lung sounds and oxygen saturation.",
+      "Identify possible respiratory failure.",
+      "Follow the applicable respiratory protocol.",
+      "Reassess frequently."
+    ]
+  },
+  {
+    name: "Stroke",
+    category: "Medical",
+    page: "Check PDF",
+    summary: "Recognition and assessment of possible stroke.",
+    points: [
+      "Establish last-known-well time.",
+      "Perform an approved stroke assessment.",
+      "Check blood glucose when indicated.",
+      "Assess airway, breathing and circulation.",
+      "Follow applicable destination and transport policy."
+    ]
+  },
+  {
+    name: "Seizures",
+    category: "Medical",
+    page: "Check PDF",
+    summary: "Assessment and care of a patient experiencing a seizure.",
+    points: [
+      "Protect the patient from injury.",
+      "Do not restrain the patient.",
+      "Assess airway and breathing.",
+      "Determine seizure duration and history.",
+      "Check glucose when indicated."
+    ]
+  },
+  {
+    name: "Anaphylaxis",
+    category: "Medical",
+    page: "Check PDF",
+    summary: "Recognition of a potentially life-threatening allergic reaction.",
+    points: [
+      "Look for airway involvement and respiratory distress.",
+      "Assess circulation and skin findings.",
+      "Identify possible allergen exposure.",
+      "Follow authorized medication protocols.",
+      "Reassess for deterioration."
+    ]
+  },
+  {
+    name: "Diabetic Emergencies",
+    category: "Medical",
+    page: "Check PDF",
+    summary: "Assessment of altered glucose-related conditions.",
+    points: [
+      "Assess mental status and airway.",
+      "Obtain blood glucose when indicated.",
+      "Ask about diabetes and medications.",
+      "Follow the applicable protocol.",
+      "Reassess patient response."
+    ]
+  },
+  {
+    name: "Trauma Assessment",
+    category: "Trauma",
+    page: "Check PDF",
+    summary: "Systematic assessment of traumatic injuries.",
+    points: [
+      "Identify scene hazards and mechanism of injury.",
+      "Identify and manage immediate life threats.",
+      "Control life-threatening external bleeding.",
+      "Assess for shock and other serious injuries.",
+      "Follow regional trauma destination policy."
+    ]
+  }
+];
 
-/* ---------- SAFE PROGRESS STORAGE ---------- */
+const medications = [
+  {
+    name: "Albuterol",
+    purpose: "Bronchodilator",
+    category: "Respiratory",
+    description: "Used in authorized protocols to help relieve bronchospasm.",
+    study: "Review indications, administration, contraindications and reassessment."
+  },
+  {
+    name: "Epinephrine",
+    purpose: "Anaphylaxis treatment",
+    category: "Allergy",
+    description: "Medication used in treatment of severe allergic reactions.",
+    study: "Know the authorized formulation, route, indications and protocol."
+  },
+  {
+    name: "Aspirin",
+    purpose: "Antiplatelet",
+    category: "Cardiac",
+    description: "May be used in suspected acute coronary syndrome.",
+    study: "Review protocol indications, allergies and contraindications."
+  },
+  {
+    name: "Nitroglycerin",
+    purpose: "Chest pain",
+    category: "Cardiac",
+    description: "Medication used in certain cardiac conditions.",
+    study: "Review blood pressure requirements and all contraindications."
+  },
+  {
+    name: "Glucose",
+    purpose: "Hypoglycemia",
+    category: "Medical",
+    description: "Used when indicated for low blood glucose.",
+    study: "Assess glucose and ability to safely take oral glucose."
+  },
+  {
+    name: "Naloxone",
+    purpose: "Opioid overdose",
+    category: "Medical",
+    description: "Used to reverse opioid-related respiratory depression.",
+    study: "Airway and ventilation remain priorities. Monitor for recurrence."
+  },
+  {
+    name: "Oxygen",
+    purpose: "Oxygenation support",
+    category: "Respiratory",
+    description: "Supplemental oxygen when clinically indicated.",
+    study: "Select appropriate delivery and reassess the patient's response."
+  }
+];
 
-const STORAGE_KEY = "kitsapMasonEMSProgress";
+const flashcards = [
+  ["What does BSI mean?", "Body Substance Isolation."],
+  ["What does scene safety mean?", "Identify hazards before approaching."],
+  ["What does AVPU assess?", "Alert, Verbal, Pain, Unresponsive."],
+  ["What does SAMPLE stand for?", "Signs, Allergies, Medications, Past history, Last intake, Events."],
+  ["What does OPQRST assess?", "Onset, Provocation, Quality, Radiation, Severity, Time."],
+  ["What is the primary assessment?", "Identify and manage immediate life threats."],
+  ["What is a chief complaint?", "The main problem reported by the patient."],
+  ["What is a baseline vital sign?", "An initial measurement for comparison."],
+  ["Why reassess vital signs?", "To identify changes and evaluate response."],
+  ["What is perfusion?", "Delivery of oxygenated blood to body tissues."],
+  ["What is cyanosis?", "Bluish discoloration associated with poor oxygenation."],
+  ["What is tachycardia?", "An abnormally fast heart rate."],
+  ["What is bradycardia?", "An abnormally slow heart rate."],
+  ["What is tachypnea?", "Abnormally rapid breathing."],
+  ["What is apnea?", "Absence of breathing."],
+  ["What is dyspnea?", "Difficulty or discomfort breathing."],
+  ["What is hypoglycemia?", "Abnormally low blood glucose."],
+  ["What is hyperglycemia?", "Abnormally high blood glucose."],
+  ["What does GCS assess?", "Level of consciousness using eye, verbal and motor responses."],
+  ["What is the purpose of OPQRST?", "Understand the patient's symptoms."],
+  ["What does last-known-well mean?", "Last time the patient was known to be at baseline."],
+  ["What is a stroke alert?", "A time-sensitive response to suspected stroke."],
+  ["What is anaphylaxis?", "A severe, potentially life-threatening allergic reaction."],
+  ["What is bronchospasm?", "Contraction and narrowing of airway muscles."],
+  ["What does albuterol do?", "Relaxes bronchial smooth muscle."],
+  ["What does epinephrine treat in anaphylaxis?", "Helps address severe allergic symptoms."],
+  ["What is ACS?", "Acute coronary syndrome."],
+  ["What is myocardial infarction?", "Heart muscle injury from inadequate blood supply."],
+  ["What does aspirin do?", "Inhibits platelet aggregation."],
+  ["What is nitroglycerin?", "A medication that causes blood vessel relaxation."],
+  ["What does naloxone reverse?", "Opioid effects, especially respiratory depression."],
+  ["What is shock?", "Inadequate tissue perfusion."],
+  ["What is hemorrhage?", "Significant bleeding."],
+  ["What is the purpose of a tourniquet?", "Control severe extremity bleeding."],
+  ["When should a tourniquet be reassessed?", "Monitor and document according to protocol."],
+  ["What is mechanism of injury?", "How an injury occurred."],
+  ["What is a secondary assessment?", "A more detailed examination after immediate threats."],
+  ["What does PPE mean?", "Personal Protective Equipment."],
+  ["What is an EMT handoff?", "Transfer of patient information and care."],
+  ["What does medical control provide?", "Clinical direction within the EMS system."],
+  ["What is informed consent?", "A patient's informed agreement to care."],
+  ["What is implied consent?", "Consent presumed when an incapacitated patient needs emergency care."],
+  ["What is a refusal?", "A patient's decision to decline recommended care."],
+  ["What should refusal documentation include?", "Assessment, risks explained, capacity and signatures as required."],
+  ["What is a sentinel reassessment?", "A repeat assessment after an intervention or change."],
+  ["What is hypoxia?", "Inadequate oxygen available to body tissues."],
+  ["What is ventilation?", "Movement of air into and out of the lungs."],
+  ["What is oxygenation?", "Transfer of oxygen into the blood."],
+  ["What is the first priority in cardiac arrest?", "Follow the cardiac arrest protocol and begin indicated resuscitation."],
+  ["What is the purpose of an AED?", "Analyze rhythm and advise whether a shock is indicated."],
+  ["Why document patient care?", "Continuity, communication and an accurate legal record."]
+];
+
+const scenarios = [
+  {
+    id: "resp",
+    title: "Respiratory Distress",
+    text: "A 58-year-old patient is sitting upright and struggling to breathe. The patient is anxious and speaking in short sentences.",
+    checklist: [
+      "Scene safety and appropriate PPE.",
+      "Primary assessment and airway evaluation.",
+      "Assess breathing effort, rate and lung sounds.",
+      "Obtain and trend vital signs and SpO2.",
+      "Obtain SAMPLE and OPQRST.",
+      "Provide care within authorized scope and protocol.",
+      "Reassess and consider ALS assistance."
+    ]
+  },
+  {
+    id: "acs",
+    title: "Possible Acute Coronary Syndrome",
+    text: "A 62-year-old patient reports pressure in the chest with nausea and sweating.",
+    checklist: [
+      "Assess ABCs and immediate threats.",
+      "Obtain OPQRST and SAMPLE.",
+      "Assess vital signs and perfusion.",
+      "Consider ECG according to equipment and scope.",
+      "Follow the chest pain protocol.",
+      "Reassess and communicate findings."
+    ]
+  },
+  {
+    id: "allergy",
+    title: "Possible Anaphylaxis",
+    text: "A patient develops hives, facial swelling and difficulty breathing after a possible allergen exposure.",
+    checklist: [
+      "Recognize possible airway compromise.",
+      "Assess breathing and circulation.",
+      "Identify exposure and symptom progression.",
+      "Follow authorized anaphylaxis protocol.",
+      "Request ALS when indicated.",
+      "Reassess frequently."
+    ]
+  },
+  {
+    id: "stroke",
+    title: "Possible Stroke",
+    text: "A 70-year-old patient has sudden facial droop and difficulty speaking. Family reports the patient was normal earlier.",
+    checklist: [
+      "Assess ABCs and mental status.",
+      "Determine last-known-well.",
+      "Perform approved stroke assessment.",
+      "Check glucose when indicated.",
+      "Follow destination policy.",
+      "Communicate stroke findings."
+    ]
+  },
+  {
+    id: "diabetic",
+    title: "Altered Mental Status",
+    text: "A 45-year-old patient with diabetes is confused, sweaty and unable to explain what happened.",
+    checklist: [
+      "Assess airway, breathing and circulation.",
+      "Evaluate mental status.",
+      "Obtain blood glucose when indicated.",
+      "Ask about history and medications.",
+      "Follow the applicable protocol.",
+      "Reassess mental status and vital signs."
+    ]
+  },
+  {
+    id: "trauma",
+    title: "Traumatic Injury",
+    text: "A patient was involved in a vehicle collision and reports severe leg pain. There is visible bleeding.",
+    checklist: [
+      "Ensure scene safety and use PPE.",
+      "Assess mechanism and identify life threats.",
+      "Control severe bleeding.",
+      "Assess circulation and shock.",
+      "Perform appropriate trauma assessment.",
+      "Follow regional destination policy."
+    ]
+  },
+  {
+    id: "overdose",
+    title: "Possible Opioid Overdose",
+    text: "A 29-year-old patient is unresponsive with slow, inadequate breathing. Family reports possible opioid use.",
+    checklist: [
+      "Assess responsiveness and breathing.",
+      "Manage airway and ventilation.",
+      "Request ALS when indicated.",
+      "Follow authorized naloxone protocol.",
+      "Monitor for response and recurrence.",
+      "Reassess and document."
+    ]
+  },
+  {
+    id: "seizure",
+    title: "Seizure",
+    text: "A family member calls after witnessing a patient experience a generalized seizure. The patient is now confused.",
+    checklist: [
+      "Protect the patient from injury.",
+      "Assess airway and breathing.",
+      "Determine seizure duration.",
+      "Obtain medical history and medications.",
+      "Check glucose when indicated.",
+      "Reassess mental status and vital signs."
+    ]
+  }
+];
+
+let currentCard = 0;
+let currentFilter = "all";
+let currentCounty = "Regional";
+let progress = loadProgress();
 
 function loadProgress() {
   try {
@@ -23,712 +379,67 @@ function loadProgress() {
       completedCards: [],
       completedScenarios: []
     };
-  } catch {
-    return {
-      completedCards: [],
-      completedScenarios: []
-    };
+  } catch (error) {
+    return { completedCards: [], completedScenarios: [] };
   }
 }
-
-let progress = loadProgress();
 
 function saveProgress() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
-  } catch (error) {
-    console.warn("Progress could not be saved.", error);
-  }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
 }
 
-/* ---------- PROTOCOL LIBRARY ---------- */
-
-const protocols = [
-  {
-    name: "Universal Patient Care",
-    category: "Universal",
-    page: "19",
-    scope: "Regional",
-    summary: "Initial patient assessment, vital signs, oxygenation, monitoring and selection of an appropriate protocol.",
-    points: [
-      "Assess scene safety and use appropriate PPE.",
-      "Identify and manage immediate life threats.",
-      "Obtain a focused history and physical assessment.",
-      "Obtain and trend vital signs.",
-      "Consider glucose, ECG and EtCO₂ when indicated and within scope.",
-      "Reassess the patient and document changes.",
-      "Contact Medical Control when required."
-    ]
-  },
-  {
-    name: "Code Sepsis",
-    category: "Medical",
-    page: "22",
-    scope: "Regional",
-    summary: "Recognition of possible sepsis and early notification.",
-    points: [
-      "Look for possible infection and signs of systemic illness.",
-      "Assess mental status and vital signs.",
-      "Consider the complete patient presentation.",
-      "Identify possible signs of poor perfusion.",
-      "Notify the receiving facility of suspected sepsis.",
-      "Follow the complete current protocol."
-    ]
-  },
-  {
-    name: "Adult Cardiac Arrest",
-    category: "Cardiac",
-    page: "23",
-    scope: "Regional",
-    summary: "Recognition and management of adult cardiac arrest.",
-    points: [
-      "Confirm unresponsiveness and abnormal or absent breathing.",
-      "Activate the emergency response and obtain an AED.",
-      "Begin high-quality CPR.",
-      "Minimize interruptions in compressions.",
-      "Follow AED prompts and applicable protocols.",
-      "Coordinate with ALS and Medical Control as appropriate."
-    ]
-  },
-  {
-    name: "Bradycardia",
-    category: "Cardiac",
-    page: "28",
-    scope: "Regional",
-    summary: "Assessment of a patient with an abnormally slow heart rate.",
-    points: [
-      "Assess airway, breathing and circulation.",
-      "Determine whether the patient is symptomatic.",
-      "Assess perfusion and mental status.",
-      "Obtain and trend vital signs.",
-      "Consider causes and associated symptoms.",
-      "Request ALS when indicated."
-    ]
-  },
-  {
-    name: "Chest Pain / ACS",
-    category: "Cardiac",
-    page: "32",
-    scope: "Regional",
-    summary: "Assessment of possible acute coronary syndrome.",
-    points: [
-      "Assess the character and onset of discomfort.",
-      "Ask about associated symptoms.",
-      "Obtain vital signs and relevant history.",
-      "Consider cardiac monitoring and 12-lead ECG when available and indicated.",
-      "Follow medication protocols and contraindications.",
-      "Reassess and communicate changes."
-    ]
-  },
-  {
-    name: "Adult Airway",
-    category: "Respiratory",
-    page: "33",
-    scope: "Regional",
-    summary: "Assessment and management of adult airway problems.",
-    points: [
-      "Assess airway patency.",
-      "Evaluate respiratory effort and effectiveness.",
-      "Position and open the airway as appropriate.",
-      "Provide oxygen or ventilation support when indicated.",
-      "Monitor oxygen saturation and patient response.",
-      "Reassess frequently."
-    ]
-  },
-  {
-    name: "Adult Failed Airway",
-    category: "Respiratory",
-    page: "34",
-    scope: "Regional",
-    summary: "Recognition of an airway that cannot be adequately maintained or managed.",
-    points: [
-      "Recognize inadequate ventilation or oxygenation.",
-      "Call for additional resources and ALS.",
-      "Use airway maneuvers and equipment within scope.",
-      "Monitor ventilation effectiveness.",
-      "Follow the complete failed-airway protocol."
-    ]
-  },
-  {
-    name: "Reactive Airway Disease",
-    category: "Respiratory",
-    page: "35",
-    scope: "Regional",
-    summary: "Assessment of wheezing and possible bronchospasm.",
-    points: [
-      "Assess respiratory effort, lung sounds and air movement.",
-      "Ask about asthma, COPD and prescribed medications.",
-      "Assess oxygen saturation and vital signs.",
-      "Assist with medications only as permitted by protocol.",
-      "Reassess response to treatment.",
-      "Watch for fatigue and worsening respiratory distress."
-    ]
-  },
-  {
-    name: "Pulmonary Edema",
-    category: "Respiratory",
-    page: "36",
-    scope: "Regional",
-    summary: "Recognition of possible fluid accumulation in the lungs.",
-    points: [
-      "Assess respiratory distress and lung sounds.",
-      "Ask about cardiac history and associated symptoms.",
-      "Assess oxygenation and perfusion.",
-      "Position the patient as tolerated.",
-      "Request ALS and follow the applicable protocol.",
-      "Monitor for deterioration."
-    ]
-  },
-  {
-    name: "Abdominal Pain",
-    category: "Medical",
-    page: "37",
-    scope: "Regional",
-    summary: "Assessment of abdominal discomfort and possible underlying causes.",
-    points: [
-      "Determine onset, location and character of pain.",
-      "Ask about nausea, vomiting and other symptoms.",
-      "Assess for signs of shock.",
-      "Obtain relevant medical and medication history.",
-      "Avoid unnecessary delay in transport when serious illness is suspected.",
-      "Reassess during transport."
-    ]
-  },
-  {
-    name: "Allergic Reaction / Anaphylaxis",
-    category: "Medical",
-    page: "38",
-    scope: "Regional",
-    summary: "Recognition of allergic reactions and potentially life-threatening anaphylaxis.",
-    points: [
-      "Identify possible allergen exposure.",
-      "Assess airway, breathing and circulation.",
-      "Look for swelling, hives and signs of poor perfusion.",
-      "Recognize that anaphylaxis can occur without skin findings.",
-      "Follow medication indications and contraindications in the protocol.",
-      "Request ALS when indicated."
-    ]
-  }
-];
-
-/* ---------- MEDICATION LIBRARY ---------- */
-
-const meds = [
-  {
-    name: "Aspirin",
-    page: "170",
-    purpose: "Suspected acute coronary syndrome and certain chest pain presentations.",
-    category: "Cardiac",
-    reminders: [
-      "Check allergies and contraindications.",
-      "Follow the current protocol for indications and administration.",
-      "Document administration and patient response."
-    ]
-  },
-  {
-    name: "Albuterol",
-    page: "171–172",
-    purpose: "Bronchospasm and wheezing associated with reactive airway disease.",
-    category: "Respiratory",
-    reminders: [
-      "Assess lung sounds and respiratory effort.",
-      "Check medication history and contraindications.",
-      "Monitor response and possible side effects.",
-      "Use the exact dose and route listed in the current formulary."
-    ]
-  },
-  {
-    name: "Epinephrine IM",
-    page: "183",
-    purpose: "Anaphylaxis and other protocol-defined emergencies.",
-    category: "Emergency",
-    reminders: [
-      "Recognize signs of anaphylaxis.",
-      "Check concentration, route and indications.",
-      "Monitor airway, breathing, circulation and response.",
-      "Follow the exact protocol for dosing."
-    ]
-  },
-  {
-    name: "Oral Glucose",
-    page: "187",
-    purpose: "Certain patients with suspected hypoglycemia.",
-    category: "Medical",
-    reminders: [
-      "Assess blood glucose when possible.",
-      "Evaluate ability to safely swallow and protect the airway.",
-      "Follow protocol indications and contraindications.",
-      "Reassess mental status and glucose as directed."
-    ]
-  },
-  {
-    name: "Naloxone",
-    page: "200",
-    purpose: "Suspected opioid-related respiratory depression or overdose.",
-    category: "Emergency",
-    reminders: [
-      "Support airway and ventilation first.",
-      "Assess respiratory rate and effectiveness.",
-      "Follow protocol indications and dosing.",
-      "Monitor for recurrent respiratory depression."
-    ]
-  },
-  {
-    name: "Nitroglycerin",
-    page: "201",
-    purpose: "Certain patients with suspected cardiac chest pain.",
-    category: "Cardiac",
-    reminders: [
-      "Check blood pressure.",
-      "Check for contraindications and interacting medications.",
-      "Follow the current protocol.",
-      "Reassess blood pressure and symptoms."
-    ]
-  },
-  {
-    name: "Ondansetron",
-    page: "204–205",
-    purpose: "Nausea and vomiting when indicated by protocol.",
-    category: "Medical",
-    reminders: [
-      "Assess nausea and vomiting.",
-      "Review contraindications and medication history.",
-      "Follow the protocol for route and dose.",
-      "Reassess symptoms."
-    ]
-  }
-];
-
-/* ---------- FLASHCARD LIBRARY ---------- */
-
-const cards = [
-  {
-    q: "What is the first priority when arriving at a scene?",
-    a: "Scene safety. Assess hazards and use appropriate PPE before approaching."
-  },
-  {
-    q: "What does BSI stand for?",
-    a: "Body Substance Isolation."
-  },
-  {
-    q: "What does ABC stand for?",
-    a: "Airway, Breathing and Circulation."
-  },
-  {
-    q: "What does AVPU stand for?",
-    a: "Alert, Verbal, Painful, Unresponsive."
-  },
-  {
-    q: "What does SAMPLE help you remember?",
-    a: "Signs and symptoms, Allergies, Medications, Past medical history, Last oral intake, Events leading up to the illness or injury."
-  },
-  {
-    q: "What does OPQRST help assess?",
-    a: "Onset, Provocation/Palliation, Quality, Region/Radiation, Severity and Time."
-  },
-  {
-    q: "What is the purpose of a primary assessment?",
-    a: "Identify and manage immediate life threats."
-  },
-  {
-    q: "What is a chief complaint?",
-    a: "The main reason the patient called for help, usually described in their own words."
-  },
-  {
-    q: "Why do EMTs reassess patients?",
-    a: "To identify improvement, deterioration or changes in the patient's condition."
-  },
-  {
-    q: "What is perfusion?",
-    a: "Delivery of oxygenated blood to body tissues."
-  },
-  {
-    q: "What does cyanosis mean?",
-    a: "A bluish discoloration that may indicate inadequate oxygenation or circulation."
-  },
-  {
-    q: "What does tachycardia mean?",
-    a: "An abnormally fast heart rate."
-  },
-  {
-    q: "What does bradycardia mean?",
-    a: "An abnormally slow heart rate."
-  },
-  {
-    q: "What does tachypnea mean?",
-    a: "Abnormally rapid breathing."
-  },
-  {
-    q: "What does dyspnea mean?",
-    a: "Difficulty or uncomfortable breathing."
-  },
-  {
-    q: "What is hypoxia?",
-    a: "Inadequate oxygen supply at the tissue level."
-  },
-  {
-    q: "What does SpO2 measure?",
-    a: "An estimate of the percentage of hemoglobin saturated with oxygen."
-  },
-  {
-    q: "What can pulse oximetry fail to tell you?",
-    a: "It does not tell you whether the patient is ventilating adequately or whether tissues are receiving enough oxygen."
-  },
-  {
-    q: "What is ventilation?",
-    a: "Movement of air into and out of the lungs."
-  },
-  {
-    q: "What is the difference between ventilation and oxygenation?",
-    a: "Ventilation moves air and removes carbon dioxide. Oxygenation is the process of supplying oxygen to the blood and tissues."
-  },
-  {
-    q: "What is an important sign of increased work of breathing?",
-    a: "Accessory muscle use, retractions, tripod positioning or inability to speak normally."
-  },
-  {
-    q: "What is the purpose of a bag-valve mask?",
-    a: "To provide positive-pressure ventilation to a patient who is not breathing adequately."
-  },
-  {
-    q: "What should you assess before assisting with an inhaler?",
-    a: "The patient's condition, medication, prescription or authorization, indications and contraindications under protocol."
-  },
-  {
-    q: "What is a common concern in a patient with severe asthma?",
-    a: "Respiratory fatigue and failure. Worsening air movement can be a dangerous sign."
-  },
-  {
-    q: "What is cardiac arrest?",
-    a: "The loss of effective cardiac function, resulting in no effective circulation."
-  },
-  {
-    q: "What is the priority in adult cardiac arrest?",
-    a: "High-quality CPR, early defibrillation when indicated and following the cardiac arrest protocol."
-  },
-  {
-    q: "What does AED stand for?",
-    a: "Automated External Defibrillator."
-  },
-  {
-    q: "What is the purpose of an AED?",
-    a: "It analyzes the heart rhythm and advises whether a shock is indicated."
-  },
-  {
-    q: "Why should interruptions in chest compressions be minimized?",
-    a: "Interruptions reduce blood flow to the heart and brain."
-  },
-  {
-    q: "What is ROSC?",
-    a: "Return of Spontaneous Circulation."
-  },
-  {
-    q: "What is acute coronary syndrome?",
-    a: "A group of conditions caused by reduced blood flow to the heart muscle."
-  },
-  {
-    q: "Name possible symptoms of a heart attack.",
-    a: "Chest pressure or discomfort, shortness of breath, sweating, nausea, fatigue or discomfort in the arm, jaw, back or neck."
-  },
-  {
-    q: "Can a patient have a heart attack without chest pain?",
-    a: "Yes. Some patients have atypical symptoms or no chest discomfort."
-  },
-  {
-    q: "What does a 12-lead ECG help evaluate?",
-    a: "The electrical activity of the heart and possible signs of cardiac injury or other abnormalities."
-  },
-  {
-    q: "What is hypoglycemia?",
-    a: "Low blood glucose."
-  },
-  {
-    q: "What are possible signs of hypoglycemia?",
-    a: "Sweating, shakiness, confusion, weakness, altered mental status or seizures."
-  },
-  {
-    q: "What is hyperglycemia?",
-    a: "High blood glucose."
-  },
-  {
-    q: "What is anaphylaxis?",
-    a: "A severe, potentially life-threatening systemic allergic reaction."
-  },
-  {
-    q: "Can anaphylaxis occur without hives?",
-    a: "Yes. Absence of skin symptoms does not rule out anaphylaxis."
-  },
-  {
-    q: "What is the priority in suspected anaphylaxis?",
-    a: "Rapid assessment and management of airway, breathing and circulation while following the applicable protocol."
-  },
-  {
-    q: "What is shock?",
-    a: "A state in which the circulatory system cannot provide adequate oxygen and nutrients to tissues."
-  },
-  {
-    q: "Name possible signs of shock.",
-    a: "Altered mental status, pale or cool skin, weakness, rapid pulse or other signs of poor perfusion."
-  },
-  {
-    q: "What is the purpose of a tourniquet?",
-    a: "To control life-threatening external extremity bleeding when indicated."
-  },
-  {
-    q: "When should a tourniquet be considered?",
-    a: "For life-threatening extremity bleeding when direct pressure or other appropriate measures are insufficient or impractical."
-  },
-  {
-    q: "What does DCAP-BTLS stand for?",
-    a: "Deformities, Contusions, Abrasions, Punctures/Penetrations, Burns, Tenderness, Lacerations and Swelling."
-  },
-  {
-    q: "What does C-spine refer to?",
-    a: "The cervical spine, or neck portion of the spine."
-  },
-  {
-    q: "What is the purpose of spinal motion restriction?",
-    a: "To reduce unnecessary movement when spinal injury is suspected and restriction is indicated."
-  },
-  {
-    q: "What is the Glasgow Coma Scale used for?",
-    a: "Assessing level of consciousness using eye, verbal and motor responses."
-  },
-  {
-    q: "What is the purpose of a trauma assessment?",
-    a: "Identify life threats and injuries, prioritize treatment and transport."
-  },
-  {
-    q: "What is the most important thing when communicating with a patient?",
-    a: "Listen, explain what you are doing, show respect and maintain a calm professional approach."
-  }
-];
-
-/* ---------- SCENARIO TRAINER ---------- */
-
-const scenarios = {
-  resp: {
-    title: "Scenario 1 — Respiratory Distress",
-    text: "You arrive at a home for a 58-year-old male with severe difficulty breathing. He is sitting upright, using accessory muscles and speaking only a few words at a time. His skin is cool and clammy. He reports a history of asthma.",
-    answer: "Consider severe respiratory distress. Assess airway, breathing, lung sounds, respiratory effort, mental status and oxygenation. Provide appropriate support within your scope, request ALS when indicated, follow the respiratory protocol and reassess frequently.",
-    guide: [
-      "BSI and scene safety.",
-      "Initial impression and primary assessment.",
-      "Assess airway, breathing and circulation.",
-      "Obtain vital signs and oxygen saturation.",
-      "Obtain SAMPLE and OPQRST history.",
-      "Identify respiratory distress and possible deterioration.",
-      "Provide care within scope and protocol.",
-      "Request ALS and prepare for transport.",
-      "Reassess and give a clear handoff."
-    ]
-  },
-  acs: {
-    title: "Scenario 2 — Chest Pain",
-    text: "A 62-year-old patient reports pressure in the center of the chest. The discomfort began while walking and is accompanied by nausea and sweating. The patient has a history of high blood pressure.",
-    answer: "Consider acute coronary syndrome. Assess ABCs, obtain vital signs, evaluate symptoms and history, request ALS when indicated, and follow the chest pain protocol. Check medication contraindications before any medication assistance or administration.",
-    guide: [
-      "Scene safety and primary assessment.",
-      "Assess airway, breathing and circulation.",
-      "Use OPQRST to evaluate chest discomfort.",
-      "Obtain SAMPLE history and medication list.",
-      "Obtain and trend vital signs.",
-      "Consider ECG resources when available and indicated.",
-      "Follow the chest pain protocol.",
-      "Reassess and communicate with the receiving facility."
-    ]
-  },
-  allergy: {
-    title: "Scenario 3 — Anaphylaxis",
-    text: "A 25-year-old patient develops widespread hives, facial swelling and difficulty breathing after eating. The patient appears anxious and is becoming increasingly weak.",
-    answer: "Suspect anaphylaxis. Assess airway, breathing and circulation immediately. Request ALS, follow the current anaphylaxis protocol and monitor for rapid deterioration.",
-    guide: [
-      "Scene safety and primary assessment.",
-      "Assess airway for swelling or obstruction.",
-      "Assess breathing and circulation.",
-      "Identify possible allergen exposure.",
-      "Obtain vital signs.",
-      "Recognize possible anaphylaxis.",
-      "Follow medication protocol and request ALS.",
-      "Reassess frequently and prepare for rapid transport."
-    ]
-  },
-  stroke: {
-    title: "Scenario 4 — Possible Stroke",
-    text: "A 71-year-old patient is found with facial droop and difficulty speaking. The spouse reports the patient was normal earlier this morning but is unsure of the exact time symptoms began.",
-    answer: "Suspect stroke. Determine last known well, assess airway and circulation, perform the appropriate stroke assessment, check glucose when indicated, request ALS as appropriate and follow the destination protocol.",
-    guide: [
-      "Scene safety and primary assessment.",
-      "Determine last known well.",
-      "Assess speech, facial symmetry and arm movement.",
-      "Check glucose when indicated.",
-      "Obtain vital signs.",
-      "Identify anticoagulant use and relevant history.",
-      "Follow the applicable stroke and destination protocol.",
-      "Communicate last known well to the receiving facility."
-    ]
-  },
-  overdose: {
-    title: "Scenario 5 — Possible Opioid Overdose",
-    text: "You find an unresponsive adult with slow, ineffective breathing. A family member reports a history of opioid use. Drug paraphernalia is nearby.",
-    answer: "Suspect opioid toxicity with respiratory depression. Manage airway and ventilation first, request ALS, follow the naloxone protocol and monitor for changes or recurrent respiratory depression.",
-    guide: [
-      "Scene safety, including potential exposure hazards.",
-      "Assess responsiveness and breathing.",
-      "Open and manage the airway.",
-      "Provide ventilation support as indicated.",
-      "Request ALS and obtain an AED.",
-      "Follow the naloxone protocol.",
-      "Monitor respiratory status and mental status.",
-      "Reassess and prepare for transport."
-    ]
-  },
-  trauma: {
-    title: "Scenario 6 — Serious Bleeding",
-    text: "You arrive at a worksite where an adult has a deep injury to the leg with heavy bleeding. The patient is pale, anxious and weak.",
-    answer: "Recognize life-threatening bleeding and possible shock. Control bleeding immediately using appropriate measures, assess ABCs, request ALS and rapidly transport according to protocol.",
-    guide: [
-      "Scene safety and appropriate PPE.",
-      "Identify and control life-threatening bleeding.",
-      "Assess airway, breathing and circulation.",
-      "Evaluate perfusion and signs of shock.",
-      "Perform a focused trauma assessment.",
-      "Request ALS when indicated.",
-      "Reassess bleeding control and vital signs.",
-      "Prepare for rapid transport."
-    ]
-  },
-  cardiac: {
-    title: "Scenario 7 — Cardiac Arrest",
-    text: "You arrive to find an adult unresponsive and not breathing normally. A family member says the patient suddenly collapsed.",
-    answer: "Recognize possible cardiac arrest. Activate the response, begin high-quality CPR, apply the AED as soon as available and follow the cardiac arrest protocol.",
-    guide: [
-      "Scene safety and responsiveness assessment.",
-      "Recognize abnormal or absent breathing.",
-      "Activate emergency response and obtain AED.",
-      "Begin high-quality CPR.",
-      "Apply AED and follow prompts.",
-      "Minimize interruptions.",
-      "Coordinate with additional responders.",
-      "Follow the current cardiac arrest protocol."
-    ]
-  },
-  diabetic: {
-    title: "Scenario 8 — Altered Mental Status",
-    text: "You are called for a 54-year-old patient who is confused, sweaty and acting unusually. A family member says the patient has diabetes.",
-    answer: "Consider hypoglycemia and other causes of altered mental status. Assess ABCs, obtain vital signs and glucose when indicated, assess ability to swallow and protect the airway, and follow the applicable protocol.",
-    guide: [
-      "Scene safety and primary assessment.",
-      "Assess airway, breathing and circulation.",
-      "Determine level of consciousness.",
-      "Obtain vital signs.",
-      "Check blood glucose when indicated.",
-      "Obtain medication and medical history.",
-      "Follow the hypoglycemia or altered mental status protocol.",
-      "Reassess and document patient response."
-    ]
-  }
-};
-
-/* ---------- GENERAL HELPERS ---------- */
-
-function escapeHTML(value) {
-  return String(value).replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
-  })[char]);
+function $(selector) {
+  return document.querySelector(selector);
 }
-
-function setText(selector, value) {
-  const element = $(selector);
-  if (element) element.textContent = value;
-}
-
-/* ---------- NAVIGATION ---------- */
 
 function go(page) {
-  document.querySelectorAll(".page").forEach((section) => {
-    section.classList.add("hidden");
+  document.querySelectorAll(".page").forEach(section => {
+    section.classList.toggle("active", section.id === page);
   });
 
-  const target = $("#" + page);
-  if (target) target.classList.remove("hidden");
-
-  document.querySelectorAll(".tab").forEach((tab) => {
+  document.querySelectorAll(".tab").forEach(tab => {
     tab.classList.toggle("active", tab.dataset.page === page);
   });
-
-  if (page === "home") renderProgress();
-  if (page === "protocols") renderProtocols();
-  if (page === "medmap") renderMeds();
-  if (page === "flashcards") renderCard();
-  if (page === "scenarios") renderScenario();
 
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-window.go = go;
+function setupNavigation() {
+  document.querySelectorAll("[data-page]").forEach(button => {
+    button.addEventListener("click", () => go(button.dataset.page));
+  });
 
-document.addEventListener("click", (event) => {
-  const nav = event.target.closest("[data-page]");
-  if (nav) {
-    go(nav.dataset.page);
-  }
-});
-
-/* ---------- COUNTY SELECTOR ---------- */
+  document.querySelectorAll("[data-go]").forEach(button => {
+    button.addEventListener("click", () => go(button.dataset.go));
+  });
+}
 
 function setupCountySelector() {
-  const protocolSearch = $("#protocolSearch");
-  if (!protocolSearch || $("#countySelect")) return;
+  const search = $("#protocolSearch");
+  if (!search || $("#countySelect")) return;
+
+  const label = document.createElement("label");
+  label.className = "field-label";
+  label.textContent = "Study area";
+  label.htmlFor = "countySelect";
 
   const select = document.createElement("select");
   select.id = "countySelect";
   select.className = "search";
-  select.setAttribute("aria-label", "Choose protocol area");
 
-  select.innerHTML = `
-    <option value="Regional">Regional Protocols</option>
-    <option value="Kitsap">Kitsap County</option>
-    <option value="Mason">Mason County</option>
-  `;
+  ["Regional", "Kitsap", "Mason"].forEach(county => {
+    const option = document.createElement("option");
+    option.value = county;
+    option.textContent = county;
+    select.appendChild(option);
+  });
 
-  protocolSearch.parentNode.insertBefore(select, protocolSearch);
+  search.parentNode.insertBefore(label, search);
+  search.parentNode.insertBefore(select, search);
 
   select.addEventListener("change", () => {
-    activeCounty = select.value;
+    currentCounty = select.value;
     renderProtocols();
-  });
-}
-
-/* ---------- PROTOCOL EXPLORER ---------- */
-
-function setupProtocolFilters() {
-  const container = $("#protocolFilters");
-  if (!container) return;
-
-  const categories = [
-    "all",
-    ...new Set(protocols.map((protocol) => protocol.category))
-  ];
-
-  container.innerHTML = categories.map((category) => `
-    <button class="chip ${category === activeFilter ? "active" : ""}"
-      type="button"
-      data-filter="${escapeHTML(category)}">
-      ${category === "all" ? "All" : escapeHTML(category)}
-    </button>
-  `).join("");
-
-  container.querySelectorAll("[data-filter]").forEach((button) => {
-    button.addEventListener("click", () => {
-      activeFilter = button.dataset.filter;
-      setupProtocolFilters();
-      renderProtocols();
-    });
   });
 }
 
@@ -738,356 +449,355 @@ function renderProtocols() {
 
   const search = ($("#protocolSearch")?.value || "").toLowerCase();
 
-  const visible = protocols.filter((protocol) => {
-    const countyMatch =
-      activeCounty === "Regional" ||
-      protocol.scope === "Regional" ||
-      protocol.scope === activeCounty;
+  const filtered = protocols.filter(item => {
+    const matchesSearch =
+      item.name.toLowerCase().includes(search) ||
+      item.summary.toLowerCase().includes(search) ||
+      item.points.join(" ").toLowerCase().includes(search);
 
-    const categoryMatch =
-      activeFilter === "all" ||
-      protocol.category === activeFilter;
+    const matchesCategory =
+      currentFilter === "all" || item.category === currentFilter;
 
-    const searchMatch =
-      `${protocol.name} ${protocol.summary} ${protocol.category}`
-        .toLowerCase().includes(search);
-
-    return countyMatch && categoryMatch && searchMatch;
+    return matchesSearch && matchesCategory;
   });
 
   list.innerHTML = "";
 
-  if (visible.length === 0) {
-    list.innerHTML = `<p>No matching protocols found.</p>`;
+  if (!filtered.length) {
+    list.textContent = "No matching study topics found.";
     return;
   }
 
-  visible.forEach((protocol) => {
+  filtered.forEach(item => {
+    const card = document.createElement("article");
+    card.className = "list-card";
+
+    const heading = document.createElement("h3");
+    heading.textContent = item.name;
+
+    const category = document.createElement("p");
+    category.className = "muted small";
+    category.textContent = item.category + " • Page " + item.page;
+
+    const summary = document.createElement("p");
+    summary.textContent = item.summary;
+
     const button = document.createElement("button");
-    button.type = "button";
-    button.className = "list-card";
-    button.innerHTML = `
-      <strong>${escapeHTML(protocol.name)}</strong>
-      <span>${escapeHTML(protocol.category)} · Page ${escapeHTML(protocol.page)}</span>
-      <p>${escapeHTML(protocol.summary)}</p>
-    `;
+    button.className = "secondary";
+    button.textContent = "Study topic";
+    button.addEventListener("click", () => showProtocol(item));
 
-    button.addEventListener("click", () => showProtocol(protocol));
-    list.appendChild(button);
+    card.append(heading, category, summary, button);
+    list.appendChild(card);
   });
-
-  if (activeCounty !== "Regional") {
-    const note = document.createElement("p");
-    note.className = "small-note";
-    note.textContent =
-      "Regional entries are shown here. County-specific entries will appear when verified and added.";
-    list.prepend(note);
-  }
 }
 
-function showProtocol(protocol) {
+function showProtocol(item) {
   const detail = $("#protocolDetail");
   if (!detail) return;
 
   detail.classList.remove("hidden");
+  detail.innerHTML = "";
 
-  detail.innerHTML = `
-    <h3>${escapeHTML(protocol.name)}</h3>
-    <p><strong>Category:</strong> ${escapeHTML(protocol.category)}</p>
-    <p><strong>Reference page:</strong> ${escapeHTML(protocol.page)}</p>
-    <p>${escapeHTML(protocol.summary)}</p>
-    <h4>Study points</h4>
-    <ul>
-      ${protocol.points.map((point) => `<li>${escapeHTML(point)}</li>`).join("")}
-    </ul>
-    <p><strong>Reminder:</strong> This is a study summary. Always use the complete current protocol.</p>
-  `;
+  const heading = document.createElement("h3");
+  heading.textContent = item.name;
 
-  detail.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  const note = document.createElement("p");
+  note.textContent = "Reference page: " + item.page;
+
+  const list = document.createElement("ul");
+
+  item.points.forEach(point => {
+    const li = document.createElement("li");
+    li.textContent = point;
+    list.appendChild(li);
+  });
+
+  const warning = document.createElement("p");
+  warning.className = "muted small";
+  warning.textContent =
+    "Study summary only. Verify all information in the complete current approved protocol.";
+
+  detail.append(heading, note, list, warning);
+  detail.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-/* ---------- MEDMAP ---------- */
+function setupProtocolFilters() {
+  document.querySelectorAll("[data-filter]").forEach(button => {
+    button.addEventListener("click", () => {
+      currentFilter = button.dataset.filter;
 
-function renderMeds() {
+      document.querySelectorAll("[data-filter]").forEach(chip => {
+        chip.classList.toggle("selected", chip === button);
+      });
+
+      renderProtocols();
+    });
+  });
+
+  $("#protocolSearch")?.addEventListener("input", renderProtocols);
+}
+
+function renderMedications() {
   const list = $("#medList");
   if (!list) return;
 
   const search = ($("#medSearch")?.value || "").toLowerCase();
 
-  const visible = meds.filter((med) =>
-    `${med.name} ${med.purpose} ${med.category}`
-      .toLowerCase().includes(search)
+  const filtered = medications.filter(med =>
+    [med.name, med.purpose, med.category, med.description, med.study]
+      .join(" ")
+      .toLowerCase()
+      .includes(search)
   );
 
   list.innerHTML = "";
 
-  if (!visible.length) {
-    list.innerHTML = "<p>No matching medications found.</p>";
-    return;
-  }
+  filtered.forEach(med => {
+    const card = document.createElement("article");
+    card.className = "list-card";
 
-  visible.forEach((med) => {
+    const heading = document.createElement("h3");
+    heading.textContent = med.name;
+
+    const purpose = document.createElement("p");
+    purpose.className = "muted small";
+    purpose.textContent = med.category + " • " + med.purpose;
+
+    const description = document.createElement("p");
+    description.textContent = med.description;
+
     const button = document.createElement("button");
-    button.type = "button";
-    button.className = "list-card";
+    button.className = "secondary";
+    button.textContent = "Study medication";
+    button.addEventListener("click", () => {
+      const detail = $("#medDetail");
+      detail.classList.remove("hidden");
+      detail.innerHTML = "";
 
-    button.innerHTML = `
-      <strong>${escapeHTML(med.name)}</strong>
-      <span>${escapeHTML(med.category)} · Page ${escapeHTML(med.page)}</span>
-      <p>${escapeHTML(med.purpose)}</p>
-    `;
+      const title = document.createElement("h3");
+      title.textContent = med.name;
 
-    button.addEventListener("click", () => showMed(med));
-    list.appendChild(button);
+      const text = document.createElement("p");
+      text.textContent = med.study;
+
+      const warning = document.createElement("p");
+      warning.className = "muted small";
+      warning.textContent =
+        "No dosing guidance provided. Check the complete approved medication protocol.";
+
+      detail.append(title, text, warning);
+      detail.scrollIntoView({ behavior: "smooth" });
+    });
+
+    card.append(heading, purpose, description, button);
+    list.appendChild(card);
   });
+
+  if (!filtered.length) {
+    list.textContent = "No matching medications found.";
+  }
 }
-
-function showMed(med) {
-  const detail = $("#medDetail");
-  if (!detail) return;
-
-  detail.classList.remove("hidden");
-
-  detail.innerHTML = `
-    <h3>${escapeHTML(med.name)}</h3>
-    <p><strong>Purpose:</strong> ${escapeHTML(med.purpose)}</p>
-    <p><strong>Category:</strong> ${escapeHTML(med.category)}</p>
-    <p><strong>Formulary reference:</strong> Page ${escapeHTML(med.page)}</p>
-    <h4>Study reminders</h4>
-    <ul>
-      ${med.reminders.map((item) => `<li>${escapeHTML(item)}</li>`).join("")}
-    </ul>
-    <p><strong>Important:</strong> This app does not provide medication authorization or dosing instructions. Verify all medication details in the current formulary and your agency's approved protocols.</p>
-  `;
-
-  detail.scrollIntoView({ behavior: "smooth", block: "nearest" });
-}
-
-/* ---------- FLASHCARDS ---------- */
 
 function renderCard() {
   const question = $("#cardQuestion");
   const answer = $("#cardAnswer");
+  const counter = $("#cardCounter");
 
-  if (!question || !answer) return;
+  if (!question || !answer || !counter) return;
 
-  const card = cards[activeCard];
-
-  question.textContent = card.q;
-  answer.textContent = card.a;
+  question.textContent = flashcards[currentCard][0];
+  answer.textContent = flashcards[currentCard][1];
 
   answer.classList.add("hidden");
-  question.classList.remove("hidden");
-  cardFlipped = false;
 
-  setText("#cardCounter", `Card ${activeCard + 1} of ${cards.length}`);
+  $("#flipCard").textContent = "Reveal answer";
 
-  const flipButton = $("#flipCard");
-  if (flipButton) flipButton.textContent = "Show Answer";
+  const completed = progress.completedCards.includes(currentCard);
 
-  renderProgress();
+  counter.textContent =
+    "CARD " + (currentCard + 1) + " OF " + flashcards.length +
+    (completed ? " ✓" : "");
 }
 
 function flipCard() {
-  const question = $("#cardQuestion");
   const answer = $("#cardAnswer");
-  if (!question || !answer) return;
+  if (!answer) return;
 
-  cardFlipped = !cardFlipped;
-
-  question.classList.toggle("hidden", cardFlipped);
-  answer.classList.toggle("hidden", !cardFlipped);
-
-  const button = $("#flipCard");
-  if (button) {
-    button.textContent = cardFlipped ? "Show Question" : "Show Answer";
-  }
+  answer.classList.toggle("hidden");
+  $("#flipCard").textContent =
+    answer.classList.contains("hidden") ? "Reveal answer" : "Hide answer";
 }
 
 function markCardComplete() {
-  if (!progress.completedCards.includes(activeCard)) {
-    progress.completedCards.push(activeCard);
+  if (!progress.completedCards.includes(currentCard)) {
+    progress.completedCards.push(currentCard);
     saveProgress();
   }
 
-  renderProgress();
+  renderCard();
 }
 
 function nextCard() {
-  activeCard = (activeCard + 1) % cards.length;
+  currentCard = (currentCard + 1) % flashcards.length;
   renderCard();
 }
 
 function previousCard() {
-  activeCard = (activeCard - 1 + cards.length) % cards.length;
+  currentCard =
+    (currentCard - 1 + flashcards.length) % flashcards.length;
   renderCard();
 }
 
-/* ---------- SCENARIO TRAINER ---------- */
-
-function renderScenario() {
-  const select = $("#scenarioSelect");
-  if (!select) return;
-
-  if (!select.options.length) {
-    select.innerHTML = Object.entries(scenarios).map(([key, scenario]) => `
-      <option value="${escapeHTML(key)}">${escapeHTML(scenario.title)}</option>
-    `).join("");
-  }
-
-  select.value = currentScenario;
-
-  const scenario = scenarios[currentScenario];
-  if (!scenario) return;
-
-  setText("#scenarioTitle", scenario.title);
-  setText("#scenarioText", scenario.text);
-  setText("#scenarioAnswer", scenario.answer);
-
-  const answer = $("#scenarioAnswer");
-  if (answer) answer.classList.add("hidden");
-
-  const guide = $("#scenarioGuide");
-  if (guide) {
-    guide.classList.add("hidden");
-    guide.innerHTML = `
-      <h4>Suggested assessment guide</h4>
-      <ol>
-        ${scenario.guide.map((item) => `<li>${escapeHTML(item)}</li>`).join("")}
-      </ol>
-    `;
-  }
-
-  const button = $("#showScenarioGuide");
-  if (button) button.textContent = "Show Scenario Guide";
-}
-
-function showScenarioGuide() {
-  const guide = $("#scenarioGuide");
-  if (!guide) return;
-
-  guide.classList.toggle("hidden");
-
-  const button = $("#showScenarioGuide");
-  if (button) {
-    button.textContent = guide.classList.contains("hidden")
-      ? "Show Scenario Guide"
-      : "Hide Scenario Guide";
-  }
-}
-
-function showScenarioAnswer() {
-  const answer = $("#scenarioAnswer");
-  if (!answer) return;
-
-  answer.classList.toggle("hidden");
-
-  if (!answer.classList.contains("hidden")) {
-    if (!progress.completedScenarios.includes(currentScenario)) {
-      progress.completedScenarios.push(currentScenario);
-      saveProgress();
-    }
-    renderProgress();
-  }
-}
-
-/* ---------- PROGRESS TRACKING ---------- */
-
-function renderProgress() {
-  const cardCount = progress.completedCards.length;
-  const scenarioCount = progress.completedScenarios.length;
-
-  const cardPercent = Math.round((cardCount / cards.length) * 100);
-  const scenarioPercent = Math.round(
-    (scenarioCount / Object.keys(scenarios).length) * 100
-  );
-
-  setText("#progressCards", `${cardCount} / ${cards.length}`);
-  setText("#progressScenarios", `${scenarioCount} / ${Object.keys(scenarios).length}`);
-  setText("#progressPercent", `${Math.round((cardPercent + scenarioPercent) / 2)}%`);
-
-  const cardBar = $("#cardProgressBar");
-  if (cardBar) cardBar.style.width = `${cardPercent}%`;
-
-  const scenarioBar = $("#scenarioProgressBar");
-  if (scenarioBar) scenarioBar.style.width = `${scenarioPercent}%`;
-}
-
-/* ---------- EVENT SETUP ---------- */
-
-function setupEvents() {
-  $("#protocolSearch")?.addEventListener("input", renderProtocols);
-  $("#medSearch")?.addEventListener("input", renderMeds);
-
+function setupFlashcards() {
   $("#flipCard")?.addEventListener("click", flipCard);
   $("#nextCard")?.addEventListener("click", nextCard);
   $("#prevCard")?.addEventListener("click", previousCard);
 
-  $("#scenarioSelect")?.addEventListener("change", (event) => {
-    currentScenario = event.target.value;
-    renderScenario();
+  renderCard();
+}
+
+function renderScenarios() {
+  const select = $("#scenarioSelect");
+  if (!select) return;
+
+  const previous = select.value || "resp";
+
+  select.innerHTML = "";
+
+  scenarios.forEach(scenario => {
+    const option = document.createElement("option");
+    option.value = scenario.id;
+    option.textContent = scenario.title;
+    select.appendChild(option);
   });
 
-  $("#showScenarioGuide")?.addEventListener("click", showScenarioGuide);
+  select.value = scenarios.some(s => s.id === previous)
+    ? previous
+    : "resp";
 
-  $("#scenarioAnswer")?.addEventListener("click", showScenarioAnswer);
-
-  // Also support a separate answer button if one exists.
-  $("#showScenarioAnswer")?.addEventListener("click", showScenarioAnswer);
-
-  $("#markCardComplete")?.addEventListener("click", markCardComplete);
+  showScenario();
 }
 
-/* ---------- HOME DASHBOARD ---------- */
+function showScenario() {
+  const id = $("#scenarioSelect")?.value;
+  const scenario = scenarios.find(item => item.id === id);
 
-function renderHomeSummary() {
-  setText("#homeProtocolCount", protocols.length);
-  setText("#homeMedicationCount", meds.length);
-  setText("#homeFlashcardCount", cards.length);
-  setText("#homeScenarioCount", Object.keys(scenarios).length);
+  if (!scenario) return;
+
+  $("#scenarioTitle").textContent = scenario.title;
+  $("#scenarioText").textContent = scenario.text;
+
+  const guide = $("#scenarioGuide");
+  guide.classList.add("hidden");
+  guide.innerHTML = "";
+
+  $("#showScenarioGuide").textContent = "Show study checklist";
 }
 
-/* ---------- CONNECTION STATUS ---------- */
+function toggleScenarioGuide() {
+  const scenario = scenarios.find(
+    item => item.id === $("#scenarioSelect")?.value
+  );
+
+  if (!scenario) return;
+
+  const guide = $("#scenarioGuide");
+  const isHidden = guide.classList.contains("hidden");
+
+  if (isHidden) {
+    guide.innerHTML = "";
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Study checklist";
+
+    const list = document.createElement("ul");
+
+    scenario.checklist.forEach(point => {
+      const li = document.createElement("li");
+      li.textContent = point;
+      list.appendChild(li);
+    });
+
+    const button = document.createElement("button");
+    button.className = "secondary";
+    button.textContent = "Mark scenario reviewed";
+    button.addEventListener("click", () => {
+      if (!progress.completedScenarios.includes(scenario.id)) {
+        progress.completedScenarios.push(scenario.id);
+        saveProgress();
+      }
+      button.textContent = "Scenario reviewed ✓";
+    });
+
+    guide.append(heading, list, button);
+    guide.classList.remove("hidden");
+    $("#showScenarioGuide").textContent = "Hide study checklist";
+  } else {
+    guide.classList.add("hidden");
+    $("#showScenarioGuide").textContent = "Show study checklist";
+  }
+}
+
+function renderProgress() {
+  const cards = progress.completedCards.length;
+  const scenarioCount = progress.completedScenarios.length;
+
+  const cardElement = $("#progressCards");
+  const scenarioElement = $("#progressScenarios");
+
+  if (cardElement) {
+    cardElement.textContent = cards + " / " + flashcards.length;
+  }
+
+  if (scenarioElement) {
+    scenarioElement.textContent = scenarioCount + " / " + scenarios.length;
+  }
+}
 
 function updateConnectionStatus() {
   const status = $("#connectionState");
   if (!status) return;
 
-  status.textContent = navigator.onLine ? "Online" : "Offline";
+  status.textContent = navigator.onLine ? "ONLINE" : "OFFLINE";
 }
 
-window.addEventListener("online", updateConnectionStatus);
-window.addEventListener("offline", updateConnectionStatus);
-
-/* ---------- SERVICE WORKER ---------- */
-
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js")
-      .catch((error) => console.warn("Service worker registration failed:", error));
-  });
+function registerServiceWorker() {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(error => {
+      console.error("Service worker registration failed:", error);
+    });
+  }
 }
-
-/* ---------- START APP ---------- */
 
 function initializeApp() {
-  setupCountySelector();
-  setupProtocolFilters();
-  setupEvents();
+  setupNavigation();
 
+  setupCountySelector();
+
+  setupProtocolFilters();
   renderProtocols();
-  renderMeds();
-  renderCard();
-  renderScenario();
+
+  $("#medSearch")?.addEventListener("input", renderMedications);
+  renderMedications();
+
+  setupFlashcards();
+
+  $("#scenarioSelect")?.addEventListener("change", showScenario);
+  $("#showScenarioGuide")?.addEventListener("click", toggleScenarioGuide);
+  renderScenarios();
+
   renderProgress();
-  renderHomeSummary();
+
+  window.addEventListener("online", updateConnectionStatus);
+  window.addEventListener("offline", updateConnectionStatus);
   updateConnectionStatus();
 
-  go("home");
+  registerServiceWorker();
+
+  console.log("Kitsap–Mason EMS initialized.");
+  console.log("Flashcards:", flashcards.length);
+  console.log("Scenarios:", scenarios.length);
 }
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initializeApp);
-} else {
-  initializeApp();
-}
+initializeApp();
